@@ -62,7 +62,7 @@ nav {
   width: min(1100px, calc(100% - 32px));
   margin: 8px auto 20px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
 
@@ -186,7 +186,7 @@ legend {
 .split { grid-template-columns: 1fr 1fr; }
 .split figure:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .eq-grid { grid-template-columns: 1fr 1fr; margin-top: 12px; }
-.hopf-row { grid-template-columns: repeat(5, 1fr); }
+.hopf-row { grid-template-columns: 1fr 1fr; }
 
 figure { margin: 0; }
 figcaption, h3 {
@@ -240,7 +240,7 @@ canvas {
   user-select: none;
 }
 
-.hopf-row canvas { height: 180px; }
+.hopf-row canvas { height: 240px; }
 
 .eq {
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -275,11 +275,6 @@ canvas {
 
 .legend i.dash {
   background: repeating-linear-gradient(90deg, var(--ink) 0 4px, transparent 4px 7px);
-}
-
-@media (max-width: 900px) {
-  nav { grid-template-columns: repeat(3, 1fr); }
-  .hopf-row { grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 640px) {
