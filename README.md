@@ -1,9 +1,9 @@
 # SINDy Playground
 
-Equation simulations. Each page refits a governing equation from its sliders. The site has two sections:
+Equation simulations. The playground is two top-level pages — evolutions of SINDy — switched from a shared selector (not one mixed example list):
 
-- **SINDy** — six equations from S. L. Brunton, J. L. Proctor, and J. N. Kutz, “Discovering governing equations from data by sparse identification of nonlinear dynamical systems,” *Proc. Natl. Acad. Sci. U.S.A.* **113**, 3932–3937 (2016), [doi:10.1073/pnas.1517384113](https://doi.org/10.1073/pnas.1517384113) / [arXiv:1509.03580](https://arxiv.org/abs/1509.03580), plus a pendulum and a saturating decay that change the candidate library.
-- **SINDYc** — SINDy with control from Brunton, Proctor, and Kutz, “Sparse Identification of Nonlinear Dynamics with Control (SINDYc),” [arXiv:1605.06682](https://arxiv.org/abs/1605.06682). Those pages keep interactive **input controls** and fit a joint library Θ(X, Υ).
+1. **[`index.html`](index.html) · SINDy** — six equations from S. L. Brunton, J. L. Proctor, and J. N. Kutz, “Discovering governing equations from data by sparse identification of nonlinear dynamical systems,” *Proc. Natl. Acad. Sci. U.S.A.* **113**, 3932–3937 (2016), [doi:10.1073/pnas.1517384113](https://doi.org/10.1073/pnas.1517384113) / [arXiv:1509.03580](https://arxiv.org/abs/1509.03580), plus a pendulum and a saturating decay that change the candidate library.
+2. **[`sindyc.html`](sindyc.html) · SINDYc** — the next evolution: SINDy with control from Brunton, Proctor, and Kutz, [arXiv:1605.06682](https://arxiv.org/abs/1605.06682). This page’s example list is SINDYc-only, with interactive **input controls** and a joint library Θ(X, Υ).
 
 The sparse step is sequential thresholded least squares: least squares, delete coefficients smaller than λ, least squares again on what remains. It is the same algorithm as `STLSQ` in PySINDy. The uncontrolled vector fields match `pysindy/utils/odes.py` where that file and the 2016 paper agree. SINDYc follows the same STLSQ path with control columns, as in PySINDy’s `model.fit(..., u=...)`.
 
@@ -13,7 +13,7 @@ Open it from this directory:
 python3 -m http.server 8765
 ```
 
-Then go to [http://127.0.0.1:8765](http://127.0.0.1:8765). Live site: [https://notsosimppole.github.io/sindy-sim/](https://notsosimppole.github.io/sindy-sim/).
+Then go to [http://127.0.0.1:8765](http://127.0.0.1:8765) for SINDy, or [http://127.0.0.1:8765/sindyc.html](http://127.0.0.1:8765/sindyc.html) for SINDYc. Live site: [https://notsosimppole.github.io/sindy-sim/](https://notsosimppole.github.io/sindy-sim/).
 
 ## SINDYc 1. Predator–prey with forcing
 

@@ -1,48 +1,67 @@
-import { examples } from "./examples.js?v=14";
+import { examples as sindyExamples } from "./examples.js?v=14";
 import { sindycExamples } from "./sindyc.js?v=2";
 
-const groups = {
+const pages = {
   sindy: {
+    key: "sindy",
     label: "SINDy",
-    hint: "2016 · no external input",
-    examples,
+    href: "index.html",
+    order: "1",
+    blurb: "2016 · discover equations from trajectories",
+    examples: sindyExamples,
+    navLabel: "SINDy examples",
   },
   sindyc: {
+    key: "sindyc",
     label: "SINDYc",
-    hint: "with control inputs",
+    href: "sindyc.html",
+    order: "2",
+    blurb: "next · same idea, with control inputs",
     examples: sindycExamples,
+    navLabel: "SINDYc examples",
   },
 };
 
-const tabs = document.querySelector("#tabs");
+const pageKey = document.body.dataset.playground;
+const page = pages[pageKey];
+if (!page) {
+  throw new Error(`Unknown playground page: ${pageKey}`);
+}
+
+const switcher = document.querySelector("#evolution");
 const nav = document.querySelector("#nav");
 const main = document.querySelector("#main");
-let groupKey = "sindy";
 let index = 0;
 let last = null;
 let frame = 0;
 
-tabs.innerHTML = Object.entries(groups)
+switcher.innerHTML = `
+  <p class="evolution-label">SINDy evolutions</p>
+  <div class="evolution-choices" role="navigation" aria-label="SINDy evolutions">
+    ${Object.values(pages)
+      .map(
+        (item) => `
+      <a class="evolution-choice" href="${item.href}" aria-current="${item.key === pageKey ? "page" : "false"}">
+        <span class="evolution-order">${item.order}</span>
+        <span class="evolution-copy">
+          <strong>${item.label}</strong>
+          <span>${item.blurb}</span>
+        </span>
+      </a>`,
+      )
+      .join("")}
+  </div>
+`;
+
+nav.setAttribute("aria-label", page.navLabel);
+nav.innerHTML = page.examples
   .map(
-    ([key, group]) =>
-      `<button type="button" data-group="${key}" aria-selected="${key === groupKey}">
-        <span>${group.hint}</span>${group.label}
+    (example, i) =>
+      `<button type="button" data-index="${i}" aria-selected="${i === 0}">
+        <span>${example.section}</span>${example.title}
       </button>`,
   )
   .join("");
-
-tabs.addEventListener("click", (event) => {
-  const button = event.target.closest("button");
-  if (!button) return;
-  const next = button.dataset.group;
-  if (!groups[next] || next === groupKey) return;
-  groupKey = next;
-  tabs.querySelectorAll("button").forEach((item) => {
-    item.setAttribute("aria-selected", String(item.dataset.group === groupKey));
-  });
-  renderNav();
-  show(0);
-});
 
 nav.addEventListener("click", (event) => {
   const button = event.target.closest("button");
@@ -65,22 +84,6 @@ main.addEventListener("click", (event) => {
     URL.revokeObjectURL(url);
   });
 });
-
-function currentExamples() {
-  return groups[groupKey].examples;
-}
-
-function renderNav() {
-  const list = currentExamples();
-  nav.innerHTML = list
-    .map(
-      (example, i) =>
-        `<button type="button" data-index="${i}" aria-selected="${i === 0}">
-          <span>${example.section}</span>${example.title}
-        </button>`,
-    )
-    .join("");
-}
 
 function armExports(root) {
   root.querySelectorAll("figure").forEach((figure) => {
@@ -120,7 +123,7 @@ function armBaseline(form) {
 }
 
 function show(next) {
-  const list = currentExamples();
+  const list = page.examples;
   index = Math.max(0, Math.min(next, list.length - 1));
   last = null;
   cancelAnimationFrame(frame);
@@ -150,9 +153,8 @@ function show(next) {
 
 window.addEventListener("resize", () => {
   if (!last) return;
-  currentExamples()[index].paint(main, last);
+  page.examples[index].paint(main, last);
   armExports(main);
 });
 
-renderNav();
 show(0);
