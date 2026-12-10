@@ -1,12 +1,60 @@
-import { examples } from "./examples.js?v=14";
+import { examples as sindyExamples } from "./examples.js?v=14";
+import { sindycExamples } from "./sindyc.js?v=2";
 
+const pages = {
+  sindy: {
+    key: "sindy",
+    label: "SINDy",
+    href: "index.html",
+    order: "1",
+    blurb: "2016 · discover equations from trajectories",
+    examples: sindyExamples,
+    navLabel: "SINDy examples",
+  },
+  sindyc: {
+    key: "sindyc",
+    label: "SINDYc",
+    href: "sindyc.html",
+    order: "2",
+    blurb: "next · same idea, with control inputs",
+    examples: sindycExamples,
+    navLabel: "SINDYc examples",
+  },
+};
+
+const pageKey = document.body.dataset.playground;
+const page = pages[pageKey];
+if (!page) {
+  throw new Error(`Unknown playground page: ${pageKey}`);
+}
+
+const switcher = document.querySelector("#evolution");
 const nav = document.querySelector("#nav");
 const main = document.querySelector("#main");
 let index = 0;
 let last = null;
 let frame = 0;
 
-nav.innerHTML = examples
+switcher.innerHTML = `
+  <p class="evolution-label">SINDy evolutions</p>
+  <div class="evolution-choices" role="navigation" aria-label="SINDy evolutions">
+    ${Object.values(pages)
+      .map(
+        (item) => `
+      <a class="evolution-choice" href="${item.href}" aria-current="${item.key === pageKey ? "page" : "false"}">
+        <span class="evolution-order">${item.order}</span>
+        <span class="evolution-copy">
+          <strong>${item.label}</strong>
+          <span>${item.blurb}</span>
+        </span>
+      </a>`,
+      )
+      .join("")}
+  </div>
+`;
+
+nav.setAttribute("aria-label", page.navLabel);
+nav.innerHTML = page.examples
   .map(
     (example, i) =>
       `<button type="button" data-index="${i}" aria-selected="${i === 0}">
@@ -75,13 +123,14 @@ function armBaseline(form) {
 }
 
 function show(next) {
-  index = next;
+  const list = page.examples;
+  index = Math.max(0, Math.min(next, list.length - 1));
   last = null;
   cancelAnimationFrame(frame);
   nav.querySelectorAll("button").forEach((button, i) => {
-    button.setAttribute("aria-selected", String(i === next));
+    button.setAttribute("aria-selected", String(i === index));
   });
-  main.innerHTML = examples[next].markup();
+  main.innerHTML = list[index].markup();
   const form = main.querySelector("form");
   form.addEventListener("submit", (event) => event.preventDefault());
   armBaseline(form);
@@ -91,8 +140,8 @@ function show(next) {
       if (output) output.textContent = input.value;
     });
     const values = Object.fromEntries(new FormData(form).entries());
-    last = examples[index].compute(values);
-    examples[index].paint(main, last);
+    last = list[index].compute(values);
+    list[index].paint(main, last);
     armExports(main);
   };
   form.addEventListener("input", () => {
@@ -104,7 +153,7 @@ function show(next) {
 
 window.addEventListener("resize", () => {
   if (!last) return;
-  examples[index].paint(main, last);
+  page.examples[index].paint(main, last);
   armExports(main);
 });
 

@@ -3,17 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SINDy Playground</title>
-  <link rel="stylesheet" href="css/styles.css?v=3">
+  <title>SINDy · Playground</title>
+  <link rel="stylesheet" href="css/styles.css?v=5">
 </head>
-<body>
+<body data-playground="sindy">
   <header>
     <p class="kicker">From data to a governing equation</p>
-    <h1>SINDy Playground</h1>
-    <p class="lede">SINDy builds candidate terms from a measured trajectory and keeps only the ones a sparse fit cannot discard. Each page refits as the sliders move, then integrates that equation beside the true system.</p>
+    <h1>SINDy</h1>
+    <p class="lede">The 2016 sparse identification of nonlinear dynamics. Candidate terms are built from a measured trajectory; only the ones a sparse fit cannot discard survive. Each example refits as the sliders move, then integrates that equation beside the true system.</p>
   </header>
-  <nav id="nav" aria-label="Playground examples"></nav>
+  <section id="evolution" class="evolution" aria-label="SINDy evolutions"></section>
+  <nav id="nav" aria-label="SINDy examples"></nav>
   <main id="main"></main>
-  <script type="module" src="js/app.js?v=15"></script>
+  <script type="module" src="js/app.js?v=17"></script>
 </body>
 </html>

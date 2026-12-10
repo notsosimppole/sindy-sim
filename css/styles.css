@@ -58,9 +58,88 @@ h1 {
   color: var(--muted);
 }
 
+.evolution {
+  width: min(1100px, calc(100% - 32px));
+  margin: 18px auto 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #1a1815 0%, var(--panel) 100%);
+}
+
+.evolution-label {
+  margin: 0 0 10px;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.evolution-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.evolution-choice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: center;
+  text-decoration: none;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: transparent;
+}
+
+.evolution-choice:hover {
+  border-color: var(--accent);
+}
+
+.evolution-choice[aria-current="page"] {
+  background: #141210;
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+}
+
+.evolution-order {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font: 13px/1 ui-sans-serif, system-ui, sans-serif;
+  color: var(--muted);
+}
+
+.evolution-choice[aria-current="page"] .evolution-order {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.evolution-copy {
+  display: grid;
+  gap: 2px;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+.evolution-copy strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.evolution-copy span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
 nav {
   width: min(1100px, calc(100% - 32px));
-  margin: 8px auto 20px;
+  margin: 14px auto 20px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
@@ -278,8 +357,8 @@ canvas {
 }
 
 @media (max-width: 640px) {
-  header, main, nav { width: min(1100px, calc(100% - 20px)); }
-  nav, .split, .eq-grid, .hopf-row { grid-template-columns: 1fr; }
+  header, main, nav, .evolution { width: min(1100px, calc(100% - 20px)); }
+  .evolution-choices, nav, .split, .eq-grid, .hopf-row { grid-template-columns: 1fr; }
   main section { padding: 16px; }
   canvas, .hopf-row canvas { height: 210px; }
 }
