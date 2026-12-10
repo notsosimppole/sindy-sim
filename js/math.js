@@ -77,6 +77,43 @@ export function rk4(f, x0, dt, n) {
   return X;
 }
 
+/** Integrate ẋ = f(x, u) with a known input series sampled at the same Δt. */
+export function rk4u(f, x0, uSeries, dt, n) {
+  const dim = x0.length;
+  const steps = Math.min(n, uSeries.length);
+  const X = new Array(steps);
+  let x = x0.slice();
+  X[0] = x.slice();
+  for (let k = 0; k < steps - 1; k++) {
+    const u0 = uSeries[k];
+    const u1 = uSeries[k + 1];
+    const um = midControl(u0, u1);
+    const k1 = f(x, u0);
+    const a2 = new Array(dim);
+    for (let i = 0; i < dim; i++) a2[i] = x[i] + 0.5 * dt * k1[i];
+    const k2 = f(a2, um);
+    const a3 = new Array(dim);
+    for (let i = 0; i < dim; i++) a3[i] = x[i] + 0.5 * dt * k2[i];
+    const k3 = f(a3, um);
+    const a4 = new Array(dim);
+    for (let i = 0; i < dim; i++) a4[i] = x[i] + dt * k3[i];
+    const k4 = f(a4, u1);
+    const next = new Array(dim);
+    for (let i = 0; i < dim; i++) {
+      next[i] = x[i] + (dt / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
+      if (!Number.isFinite(next[i]) || Math.abs(next[i]) > 1e6) return null;
+    }
+    x = next;
+    X[k + 1] = x.slice();
+  }
+  return X;
+}
+
+function midControl(u0, u1) {
+  if (typeof u0 === "number") return 0.5 * (u0 + u1);
+  return u0.map((value, i) => 0.5 * (value + u1[i]));
+}
+
 export function differentiate(X, dt) {
   const n = X.length;
   const dim = X[0].length;
@@ -227,6 +264,49 @@ export function polynomialField(coef, exps) {
       const exp = exps[j];
       for (let k = 0; k < exp.length; k++) if (exp[k]) value *= x[k] ** exp[k];
       for (let i = 0; i < dim; i++) out[i] += coef[i][j] * value;
+    }
+    return out;
+  };
+}
+
+/**
+ * SINDYc fit: build Θ(X, Υ) as a joint polynomial library on [state, control],
+ * then STLSQ only on the state equations (same pattern as trainSINDYc / PySINDy u=).
+ */
+export function fitControlLibrary(states, controls, targets, degree, stateVars, controlVars, threshold) {
+  const vars = stateVars.concat(controlVars);
+  const samples = [];
+  const ys = [];
+  for (let i = 0; i < states.length; i++) {
+    const x = states[i];
+    const u = controls[i];
+    const y = targets[i];
+    if (!x || !y) continue;
+    const uRow = typeof u === "number" ? [u] : u;
+    if (x.some((v) => !Number.isFinite(v)) || y.some((v) => !Number.isFinite(v))) continue;
+    if (uRow.some((v) => !Number.isFinite(v))) continue;
+    samples.push(x.concat(uRow));
+    ys.push(y);
+  }
+  const [xUse, yUse] = stridePairs(samples, ys, 2200);
+  const exps = exponents(vars.length, degree);
+  const names = exps.map((exp) => termName(exp, vars));
+  const theta = libraryMatrix(xUse, exps);
+  const coef = stlsq(theta, yUse, threshold);
+  return { coef, names, exps, terms: countTerms(coef), stateDim: stateVars.length };
+}
+
+/** Field ẋ = Ξ Θ(x, u) from a SINDYc coefficient matrix. */
+export function controlPolynomialField(coef, exps, stateDim) {
+  return function field(x, u) {
+    const uRow = typeof u === "number" ? [u] : u;
+    const z = x.concat(uRow);
+    const out = new Array(stateDim).fill(0);
+    for (let j = 0; j < exps.length; j++) {
+      let value = 1;
+      const exp = exps[j];
+      for (let k = 0; k < exp.length; k++) if (exp[k]) value *= z[k] ** exp[k];
+      for (let i = 0; i < stateDim; i++) out[i] += coef[i][j] * value;
     }
     return out;
   };

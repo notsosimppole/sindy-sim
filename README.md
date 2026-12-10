@@ -1,8 +1,11 @@
 # SINDy Playground
 
-Equation simulations. Each page refits a governing equation from its sliders. Six of the equations are from S. L. Brunton, J. L. Proctor, and J. N. Kutz, “Discovering governing equations from data by sparse identification of nonlinear dynamical systems,” *Proc. Natl. Acad. Sci. U.S.A.* **113**, 3932–3937 (2016), [doi:10.1073/pnas.1517384113](https://doi.org/10.1073/pnas.1517384113). The same numbers are in the preprint, [arXiv:1509.03580](https://arxiv.org/abs/1509.03580). The pendulum and the saturating decay are not equations in that paper. They change the candidate library.
+Equation simulations. Each page refits a governing equation from its sliders. The site has two sections:
 
-The sparse step is the paper's sequential thresholded least squares: least squares, delete coefficients smaller than λ, least squares again on what remains. It is the same algorithm as `STLSQ` in PySINDy. The vector fields are the ones in `pysindy/utils/odes.py` where that file and the paper agree.
+- **SINDy** — six equations from S. L. Brunton, J. L. Proctor, and J. N. Kutz, “Discovering governing equations from data by sparse identification of nonlinear dynamical systems,” *Proc. Natl. Acad. Sci. U.S.A.* **113**, 3932–3937 (2016), [doi:10.1073/pnas.1517384113](https://doi.org/10.1073/pnas.1517384113) / [arXiv:1509.03580](https://arxiv.org/abs/1509.03580), plus a pendulum and a saturating decay that change the candidate library.
+- **SINDYc** — SINDy with control from Brunton, Proctor, and Kutz, “Sparse Identification of Nonlinear Dynamics with Control (SINDYc),” [arXiv:1605.06682](https://arxiv.org/abs/1605.06682). Those pages keep interactive **input controls** and fit a joint library Θ(X, Υ).
+
+The sparse step is sequential thresholded least squares: least squares, delete coefficients smaller than λ, least squares again on what remains. It is the same algorithm as `STLSQ` in PySINDy. The uncontrolled vector fields match `pysindy/utils/odes.py` where that file and the 2016 paper agree. SINDYc follows the same STLSQ path with control columns, as in PySINDy’s `model.fit(..., u=...)`.
 
 Open it from this directory:
 
@@ -10,7 +13,24 @@ Open it from this directory:
 python3 -m http.server 8765
 ```
 
-Then go to [http://127.0.0.1:8765](http://127.0.0.1:8765).
+Then go to [http://127.0.0.1:8765](http://127.0.0.1:8765). Live site: [https://notsosimppole.github.io/sindy-sim/](https://notsosimppole.github.io/sindy-sim/).
+
+## SINDYc 1. Predator–prey with forcing
+
+Eq. (22) of Brunton, Proctor, and Kutz (SINDYc). Prey is actuated through \(u^2\):
+
+- \(\dot x_1 = a x_1 - b x_1 x_2 + u^2\)
+- \(\dot x_2 = -c x_2 + d x_1 x_2\)
+
+Paper input: \(u(t) = 2\sin(t) + 2\sin(t/10)\). Train on the first 100 time units, validate on the next 100 (Fig. 2). SINDy without \(u\) is typically unstable; SINDYc recovers the structure. Rates \(a,b,c,d\) are not printed in the paper; defaults use the Kaiser SINDY-MPC Lotka scales so the Fig. 2 population range is reachable.
+
+## SINDYc 2. Lorenz with cubic forcing
+
+Eq. (23) with Fig. 3(b): \(\dot x = \sigma(y-x) + u^3\), \(u(t) = 0.5 + \sin(40t)\), \(\sigma=10\), \(\beta=8/3\), \(\rho=28\). The joint library must reach degree 3 so the \(u^3\) column exists.
+
+## SINDYc 3. Lorenz with feedback control
+
+Eq. (23) with Fig. 3(c) / Fig. 4: during training, \(u = 26 - x + d(t)\). After the cut, the input switches to \(u(t) = 50\sin(10t)\). The paper uses white-noise \(d(t)\); this page uses a smooth multi-sine stand-in so finite-difference derivatives stay usable in the browser. Too little perturbation makes \(u\) collapse into \(K-x\) and drops the control column.
 
 ## 1. Damped oscillator
 

@@ -1,19 +1,48 @@
 import { examples } from "./examples.js?v=14";
+import { sindycExamples } from "./sindyc.js?v=2";
 
+const groups = {
+  sindy: {
+    label: "SINDy",
+    hint: "2016 · no external input",
+    examples,
+  },
+  sindyc: {
+    label: "SINDYc",
+    hint: "with control inputs",
+    examples: sindycExamples,
+  },
+};
+
+const tabs = document.querySelector("#tabs");
 const nav = document.querySelector("#nav");
 const main = document.querySelector("#main");
+let groupKey = "sindy";
 let index = 0;
 let last = null;
 let frame = 0;
 
-nav.innerHTML = examples
+tabs.innerHTML = Object.entries(groups)
   .map(
-    (example, i) =>
-      `<button type="button" data-index="${i}" aria-selected="${i === 0}">
-        <span>${example.section}</span>${example.title}
+    ([key, group]) =>
+      `<button type="button" data-group="${key}" aria-selected="${key === groupKey}">
+        <span>${group.hint}</span>${group.label}
       </button>`,
   )
   .join("");
+
+tabs.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  const next = button.dataset.group;
+  if (!groups[next] || next === groupKey) return;
+  groupKey = next;
+  tabs.querySelectorAll("button").forEach((item) => {
+    item.setAttribute("aria-selected", String(item.dataset.group === groupKey));
+  });
+  renderNav();
+  show(0);
+});
 
 nav.addEventListener("click", (event) => {
   const button = event.target.closest("button");
@@ -36,6 +65,22 @@ main.addEventListener("click", (event) => {
     URL.revokeObjectURL(url);
   });
 });
+
+function currentExamples() {
+  return groups[groupKey].examples;
+}
+
+function renderNav() {
+  const list = currentExamples();
+  nav.innerHTML = list
+    .map(
+      (example, i) =>
+        `<button type="button" data-index="${i}" aria-selected="${i === 0}">
+          <span>${example.section}</span>${example.title}
+        </button>`,
+    )
+    .join("");
+}
 
 function armExports(root) {
   root.querySelectorAll("figure").forEach((figure) => {
@@ -75,13 +120,14 @@ function armBaseline(form) {
 }
 
 function show(next) {
-  index = next;
+  const list = currentExamples();
+  index = Math.max(0, Math.min(next, list.length - 1));
   last = null;
   cancelAnimationFrame(frame);
   nav.querySelectorAll("button").forEach((button, i) => {
-    button.setAttribute("aria-selected", String(i === next));
+    button.setAttribute("aria-selected", String(i === index));
   });
-  main.innerHTML = examples[next].markup();
+  main.innerHTML = list[index].markup();
   const form = main.querySelector("form");
   form.addEventListener("submit", (event) => event.preventDefault());
   armBaseline(form);
@@ -91,8 +137,8 @@ function show(next) {
       if (output) output.textContent = input.value;
     });
     const values = Object.fromEntries(new FormData(form).entries());
-    last = examples[index].compute(values);
-    examples[index].paint(main, last);
+    last = list[index].compute(values);
+    list[index].paint(main, last);
     armExports(main);
   };
   form.addEventListener("input", () => {
@@ -104,8 +150,9 @@ function show(next) {
 
 window.addEventListener("resize", () => {
   if (!last) return;
-  examples[index].paint(main, last);
+  currentExamples()[index].paint(main, last);
   armExports(main);
 });
 
+renderNav();
 show(0);
