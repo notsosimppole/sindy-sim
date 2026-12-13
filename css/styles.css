@@ -140,9 +140,27 @@ h1 {
 nav {
   width: min(1100px, calc(100% - 32px));
   margin: 14px auto 20px;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: 8px;
+}
+
+.nav-group {
+  display: grid;
+  gap: 8px;
+}
+
+.nav-group[data-count="1"] {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: calc((100% - 16px) / 3);
+}
+
+.nav-group[data-count="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.nav-group[data-count="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 nav button {
@@ -358,7 +376,13 @@ canvas {
 
 @media (max-width: 640px) {
   header, main, nav, .evolution { width: min(1100px, calc(100% - 20px)); }
-  .evolution-choices, nav, .split, .eq-grid, .hopf-row { grid-template-columns: 1fr; }
+  .evolution-choices, .split, .eq-grid, .hopf-row { grid-template-columns: 1fr; }
+  .nav-group[data-count="1"],
+  .nav-group[data-count="2"],
+  .nav-group[data-count="3"] {
+    grid-template-columns: 1fr;
+    max-width: none;
+  }
   main section { padding: 16px; }
   canvas, .hopf-row canvas { height: 210px; }
 }

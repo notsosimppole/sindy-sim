@@ -1,5 +1,5 @@
-import { examples as sindyExamples } from "./examples.js?v=14";
-import { sindycExamples } from "./sindyc.js?v=2";
+import { examples as sindyExamples } from "./examples.js?v=15";
+import { sindycExamples } from "./sindyc.js?v=3";
 
 const pages = {
   sindy: {
@@ -53,14 +53,30 @@ switcher.innerHTML = `
   </div>
 `;
 
+function groupNav(examples) {
+  const groups = [];
+  examples.forEach((example, index) => {
+    const key = example.group || example.id;
+    const last = groups[groups.length - 1];
+    if (last && last.key === key) last.items.push({ example, index });
+    else groups.push({ key, items: [{ example, index }] });
+  });
+  return groups.map((group) => group.items);
+}
+
 nav.setAttribute("aria-label", page.navLabel);
-nav.innerHTML = page.examples
-  .map(
-    (example, i) =>
-      `<button type="button" data-index="${i}" aria-selected="${i === 0}">
-        <span>${example.section}</span>${example.title}
+nav.innerHTML = groupNav(page.examples)
+  .map((group) => {
+    const count = Math.min(group.length, 3);
+    return `<div class="nav-group" data-count="${count}">${group
+      .map(
+        ({ example, index }) =>
+          `<button type="button" data-index="${index}" aria-selected="${index === 0}">
+        <span>${example.kind}</span>${example.title}
       </button>`,
-  )
+      )
+      .join("")}</div>`;
+  })
   .join("");
 
 nav.addEventListener("click", (event) => {

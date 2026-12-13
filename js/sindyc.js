@@ -116,15 +116,16 @@ function buildSeries(n, dt, fn) {
 export const sindycExamples = [
   {
     id: "lotka-force",
-    section: "SINDYc 4.1",
+    group: "lotka",
+    kind: "Forced populations",
     title: "Predator–prey with forcing",
     subtitle: "u² on the prey; SINDy without u fails",
     markup() {
       return `
       <section>
-        <p class="section-label">SINDYc · Eq. (22) · Lotka–Volterra</p>
+        <p class="section-label">External forcing</p>
         <h2>Predator–prey model with forcing</h2>
-        <p class="summary">The prey equation carries an input through u². Training uses a two-tone sinusoid; the first half of the record fits the model and the second half checks it. Sparse regression that never sees u invents an unstable surrogate. SINDYc keeps a, −b x₁x₂, and the u² column.</p>
+        <p class="summary">The prey equation carries an input through u². Training uses a two-tone sinusoid; the first half of the record fits the model and the second half checks it. Sparse regression that never sees u invents an unstable surrogate. SINDYc keeps the growth, predation, and u² columns.</p>
         <form>
           ${slider("a", "Growth a", 0.1, 1.5, 0.05, 0.5)}
           ${slider("b", "Predation b", 0.005, 0.08, 0.005, 0.025)}
@@ -133,7 +134,7 @@ export const sindycExamples = [
           ${slider("amp", "Input amplitude A", 0.5, 3, 0.1, 2)}
           ${slider("freq", "Input frequency ω", 0.5, 2, 0.1, 1)}
           ${choice("wave", "Training input u(t)", [
-            ["sine2", "A (sin(ωt) + sin(ωt/10)) — paper"],
+            ["sine2", "A (sin(ωt) + sin(ωt/10)) — two-tone"],
             ["fast", "A sin(ωt)"],
           ], "sine2")}
           ${slider("degree", "Polynomial degree", 2, 4, 1, 3)}
@@ -320,28 +321,25 @@ export const sindycExamples = [
         LV_TOL,
       ).join("\n");
 
-      const u2 = lookup(result.fitC.coef, result.fitC.names, 0, "u²");
-      const gotA = lookup(result.fitC.coef, result.fitC.names, 0, "x₁");
       root.querySelector("#lv-reading").textContent =
-        `SINDYc kept ${result.fitC.terms} terms; the u² coefficient is ${u2.toFixed(4)} (truth 1). ` +
-        `Growth a came back as ${gotA.toFixed(4)} (truth ${result.a.toFixed(2)}). ` +
-        `SINDy without the input kept ${result.fitN.terms} state-only terms and typically cannot continue the forced orbit — that is Fig. 2 of the SINDYc paper. ` +
-        `Paper input: u(t) = 2 sin(t) + 2 sin(t/10); train 100 time units, validate the next 100. ` +
-        `Rates a,b,c,d are not printed in the PDF; defaults follow the Kaiser SINDY-MPC Lotka scales so Fig. 2’s population range is in reach.`;
+        "Train on the first half of a forced Lotka–Volterra record and validate on the second. " +
+        "With u in the library, SINDYc should keep the u² forcing on the prey and continue the orbit. " +
+        "A state-only SINDy fit invents a surrogate that typically cannot follow the forced populations.";
     },
   },
 
   {
     id: "lorenz-force",
-    section: "SINDYc 4.2a",
+    group: "lorenz-c",
+    kind: "Cubic input",
     title: "Lorenz with cubic forcing",
     subtitle: "g(u) = u³ on the x equation",
     markup() {
       return `
       <section>
-        <p class="section-label">SINDYc · Eq. (23) · external forcing</p>
+        <p class="section-label">External forcing</p>
         <h2>Lorenz system with cubic forcing</h2>
-        <p class="summary">The paper’s Fig. 3(b): ẋ carries g(u) = u³ with a fast sinusoid u(t) = B + A sin(ωt). The joint library must reach degree 3 so the u³ column exists. Without u in the library, that forcing is absorbed into spurious state terms.</p>
+        <p class="summary">ẋ carries g(u) = u³ with a fast sinusoid u(t) = B + A sin(ωt). The joint library must reach degree 3 so the u³ column exists. Without u in the library, that forcing is absorbed into spurious state terms.</p>
         <form>
           ${slider("sigma", "σ", 5, 15, 0.5, 10)}
           ${slider("rho", "ρ", 10, 40, 0.5, 28)}
@@ -466,26 +464,25 @@ export const sindycExamples = [
         trueLine("y'", [[result.rho, "x"], [-1, "y"], [-1, "xz"]]),
         trueLine("z'", [[1, "xy"], [-result.beta, "z"]]),
       ].join("\n");
-      const u3 = lookup(result.fit.coef, result.fit.names, 0, "u³");
       root.querySelector("#lzf-reading").textContent =
-        `${result.fit.terms} terms survived λ = ${result.threshold.toFixed(2)}. ` +
-        `The u³ coefficient is ${u3.toFixed(4)} (truth 1). ` +
-        `Paper Fig. 3(b) uses u(t) = 0.5 + sin(40 t) and g(u) = u³. ` +
-        `Degree must be at least 3 or that column never appears in Θ(X, Υ).`;
+        "Identify Lorenz with a cubic actuation on ẋ from a fast sinusoid input. " +
+        "The joint state–input library needs degree at least 3 so a u³ column exists; sparse regression should keep that forcing term. " +
+        "Without u, the same drive is absorbed into spurious state terms.";
     },
   },
 
   {
     id: "lorenz-feedback",
-    section: "SINDYc 4.2b",
+    group: "lorenz-c",
+    kind: "State feedback",
     title: "Lorenz with feedback control",
     subtitle: "Train on 26 − x + d(t), validate on a sinusoid",
     markup() {
       return `
       <section>
-        <p class="section-label">SINDYc · Eq. (23) · feedback control</p>
+        <p class="section-label">Feedback control</p>
         <h2>Lorenz system with state feedback</h2>
-        <p class="summary">Fig. 3(c) and Fig. 4: during training, u = K − x + d(t) with a white-noise kick so the feedback is not confused with internal −σ x. After the vertical cut, the input switches to a pure sinusoid the model never trained on. SINDYc should still track; SINDy without u cannot.</p>
+        <p class="summary">During training, u = K − x + d(t) with a broadband kick so the feedback is not confused with internal −σ x. After the vertical cut, the input switches to a pure sinusoid the model never trained on. SINDYc should still track; SINDy without u cannot.</p>
         <form>
           ${slider("sigma", "σ", 5, 15, 0.5, 10)}
           ${slider("rho", "ρ", 10, 40, 0.5, 28)}
@@ -709,12 +706,10 @@ export const sindycExamples = [
         trueLine("y'", [[result.rho, "x"], [-1, "y"], [-1, "xz"]]),
         trueLine("z'", [[1, "xy"], [-result.beta, "z"]]),
       ].join("\n");
-      const uu = lookup(result.fit.coef, result.fit.names, 0, "u");
       root.querySelector("#lzb-reading").textContent =
-        `${result.fit.terms} terms survived. The linear input coefficient is ${uu.toFixed(4)} (truth 1). ` +
-        `Training used u = ${result.gain} − x + d(t) as in Fig. 3(c); d(t) here is a smooth multi-sine stand-in for the paper’s white noise so finite differences stay usable. ` +
-        `After t = ${cut.toFixed(1)} the input switches to ${result.vamp} sin(${result.vfreq} t), as in Fig. 4. ` +
-        `If the perturbation amp is too small, u collapses into K − x and the fit drops the control column.`;
+        "Train under state feedback with a broadband kick so the control column is identifiable, then switch the input to a new sinusoid after the cut. " +
+        "SINDYc should keep a linear u term and continue to track; a state-only fit cannot. " +
+        "If the kick is too weak, feedback collapses into K − x and the control column may disappear.";
     },
   },
 ];
