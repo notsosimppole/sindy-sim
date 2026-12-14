@@ -53,7 +53,7 @@ switcher.innerHTML = `
   </div>
 `;
 
-function groupNav(examples) {
+function paperGroups(examples) {
   const groups = [];
   examples.forEach((example, index) => {
     const key = example.group || example.id;
@@ -61,11 +61,37 @@ function groupNav(examples) {
     if (last && last.key === key) last.items.push({ example, index });
     else groups.push({ key, items: [{ example, index }] });
   });
-  return groups.map((group) => group.items);
+  return groups;
+}
+
+/** Paper pairs stay together; consecutive singles pack into rows of ≤3; a lone leftover is full-width. */
+function layoutNav(examples) {
+  const papers = paperGroups(examples);
+  const rows = [];
+  let i = 0;
+  while (i < papers.length) {
+    const paper = papers[i];
+    if (paper.items.length >= 2) {
+      for (let j = 0; j < paper.items.length; j += 3) {
+        rows.push(paper.items.slice(j, j + 3));
+      }
+      i += 1;
+      continue;
+    }
+    const pack = [];
+    while (i < papers.length && papers[i].items.length === 1) {
+      pack.push(papers[i].items[0]);
+      i += 1;
+    }
+    for (let j = 0; j < pack.length; j += 3) {
+      rows.push(pack.slice(j, j + 3));
+    }
+  }
+  return rows;
 }
 
 nav.setAttribute("aria-label", page.navLabel);
-nav.innerHTML = groupNav(page.examples)
+nav.innerHTML = layoutNav(page.examples)
   .map((group) => {
     const count = Math.min(group.length, 3);
     return `<div class="nav-group" data-count="${count}">${group

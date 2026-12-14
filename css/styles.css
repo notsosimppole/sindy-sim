@@ -152,7 +152,6 @@ nav {
 
 .nav-group[data-count="1"] {
   grid-template-columns: minmax(0, 1fr);
-  max-width: calc((100% - 16px) / 3);
 }
 
 .nav-group[data-count="2"] {
@@ -381,7 +380,6 @@ canvas {
   .nav-group[data-count="2"],
   .nav-group[data-count="3"] {
     grid-template-columns: 1fr;
-    max-width: none;
   }
   main section { padding: 16px; }
   canvas, .hopf-row canvas { height: 210px; }
