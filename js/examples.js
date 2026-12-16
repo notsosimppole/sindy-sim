@@ -147,13 +147,14 @@ function sceneBlock(id, caption, reset) {
 export const examples = [
   {
     id: "oscillator",
-    section: "4.1.1",
+    group: "linear",
+    kind: "Linear or cubic",
     title: "Damped oscillator",
     subtitle: "Linear terms, or the same coefficients on cubes",
     markup() {
       return `
       <section>
-        <p class="section-label">Example 4.1.1 · Eq. (20)</p>
+        <p class="section-label">Linear &amp; cubic</p>
         <h2>Two-dimensional damped oscillator</h2>
         <p class="summary">The library runs through fifth-order polynomials either way. Sparse regression has to keep the linear pair, or the two cubic terms, and throw the rest away. The phase portrait is the check: the identified vector field is integrated from the same initial condition.</p>
         <form>
@@ -231,24 +232,22 @@ export const examples = [
       });
       paintOscillator(root, "lin", result.linear, result);
       paintOscillator(root, "cub", result.cubic, result);
-      const linTerms = result.linear ? result.linear.fit.terms : 0;
-      const cubTerms = result.cubic ? result.cubic.fit.terms : 0;
       root.querySelector("#reading").textContent =
-        `Both systems use ε = ${result.eps.toFixed(2)} and ω = ${result.w.toFixed(1)} inside a degree-${result.degree} polynomial library. ` +
-        `The linear fit kept ${linTerms} terms; the cubic fit kept ${cubTerms}. ` +
-        `Four terms is the paper's result (two per equation). A higher threshold deletes the damping. ` +
-        `State noise, then a finite difference, is what makes extra terms appear.`;
+        "Build a polynomial library on a measured spiral and ask sparse regression to keep only the true linear (or cubic) terms. " +
+        "The replay and phase portrait show whether that sparse model still follows the spiral. " +
+        "Raise the threshold to drop damping; add state noise to invite extra terms.";
     },
   },
   {
     id: "linear3",
-    section: "4.1.2",
+    group: "linear",
+    kind: "3D linear",
     title: "Three-dimensional linear system",
     subtitle: "Correct at degree 2–3, degenerate at degree 4–5",
     markup() {
       return `
       <section>
-        <p class="section-label">Example 4.1.2 · Eq. (21)</p>
+        <p class="section-label">Linear systems</p>
         <h2>Three-dimensional linear system</h2>
         <p class="summary">A spiral in x and y, plus an independent decay in z. Polynomials through degree 4 still leave the first regression sparse. At degree 5 that regression does not: powers of decaying exponentials can imitate one another, and the coefficients blow up before the threshold pulls them back.</p>
         <form>
@@ -357,27 +356,29 @@ export const examples = [
         trueLine("y'", [[-result.w, "x"], [-result.eps, "y"]]),
         trueLine("z'", [[-result.decay, "z"]]),
       ].join("\n");
-      const degenerate = result.denseTerms > 12;
       const escaped = result.replayEscaped
-        ? ` The dashed replay stops where a component passes 8. Extra polynomial terms make that model unstable, so the trajectory leaves the measured range. Stopping there keeps the measured states on scale.`
+        ? " The dashed replay stops where a component grows past the measured range — extra polynomial terms can make that model unstable."
         : "";
-      const kept = `Thresholding keeps ${result.fit.terms} terms.`;
-      root.querySelector("#reading").textContent = (degenerate
-        ? `Before thresholding, degree ${result.degree} spreads this linear system across ${result.denseTerms} coefficients, some of them huge. Powers of e^{λt} can imitate one another, which is the degeneracy in §4.1.2. The paper saw the algorithm diverge at orders 4 and 5. ${kept}`
-        : `Degree ${result.degree}: the first regression is already sparse, ${result.denseTerms} terms, and ${kept.charAt(0).toLowerCase()}${kept.slice(1)} The z equation should be just −${result.decay.toFixed(2)} z, decoupled from the spiral. Raise the degree to 5 to see the exponential degeneracy.`) + escaped;
+      root.querySelector("#reading").textContent =
+        (result.denseTerms > 12
+          ? "At high polynomial degree, powers of decaying exponentials can imitate one another, so the first regression densifies before thresholding pulls it back. "
+          : "At moderate degree the first regression is already sparse: a planar spiral plus an independent decay in z. ") +
+        "Raise the degree to watch that degeneracy appear; thresholding should still aim for the linear truth." +
+        escaped;
     },
   },
   {
     id: "lorenz",
-    section: "4.2",
+    group: "chaos",
+    kind: "Chaotic ODE",
     title: "Lorenz system",
     subtitle: "The attractor, not the single trajectory",
     markup() {
       return `
       <section>
-        <p class="section-label">Example 4.2 · Eq. (22)</p>
+        <p class="section-label">Chaotic attractor</p>
         <h2>Lorenz system</h2>
-        <p class="summary">Seven terms hide inside a polynomial library. With σ = 10, β = 8/3, ρ = 28 and the initial state (−8, 7, 27), the fit recovers them. Chaos makes the replay leave the measured trajectory even when the equation is right. The attractor in the x–z plane is the comparison that matters. Noise here is added to the derivatives, as in the paper.</p>
+        <p class="summary">Seven terms hide inside a polynomial library. Sparse regression should recover them from a short trajectory. Chaos makes the replay leave the measured path even when the equation is right — the attractor in the x–z plane is the comparison that matters. Noise here is added to the derivatives.</p>
         <form>
           ${slider("sigma", "σ", 1, 20, 0.5, 10)}
           ${slider("rho", "ρ", 1, 40, 0.5, 28)}
@@ -482,41 +483,22 @@ export const examples = [
         trueLine("y'", [[result.rho, "x"], [-1, "y"], [-1, "xz"]]),
         trueLine("z'", [[1, "xy"], [-result.beta, "z"]]),
       ].join("\n");
-      const names = result.fit.names;
-      const coef = result.fit.coef;
-      const got = [
-        lookup(coef, names, 0, "x"),
-        lookup(coef, names, 0, "y"),
-        lookup(coef, names, 1, "x"),
-        lookup(coef, names, 1, "xz"),
-        lookup(coef, names, 2, "xy"),
-        lookup(coef, names, 2, "z"),
-      ];
-      const truth = [-result.sigma, result.sigma, result.rho, -1, 1, -result.beta];
-      let nume = 0;
-      let den = 0;
-      for (let i = 0; i < truth.length; i++) {
-        nume += (got[i] - truth[i]) ** 2;
-        den += truth[i] ** 2;
-      }
-      const rel = Math.sqrt(nume / den);
       root.querySelector("#reading").textContent =
-        `${result.fit.terms} terms survived λ = ${result.threshold.toFixed(2)}. ` +
-        `Relative error on the six Lorenz coefficients is ${(100 * rel).toFixed(2)}%. ` +
-        `Table 4, at η = 1, is still essentially exact, and the clean fit in the paper is within about 0.03% on a longer record (t from 0 to 100, Δt = 0.001). ` +
-        `This page uses t from 0 to 20 and Δt = 0.005. The distance curve grows even when those seven terms are right: that is Figure 6, a positive Lyapunov exponent, not a failed equation. ` +
-        `Figure 4 keeps the attractor out to η = 10. The structure here breaks when λ deletes a real term.`;
+        "Recover the seven sparse Lorenz terms from a short trajectory, then compare models on the attractor rather than on one path. " +
+        "A growing distance curve is expected under chaos even when the equation is right. " +
+        "Derivative noise and a high threshold stress the fit; the structure breaks when a real term is deleted.";
     },
   },
   {
     id: "cylinder",
-    section: "4.3",
+    group: "fluid",
+    kind: "Reduced-order",
     title: "Cylinder wake",
     subtitle: "Quadratic mean field, or a cubic model if the transient is withheld",
     markup() {
       return `
       <section>
-        <p class="section-label">Example 4.3 · Eq. (24)</p>
+        <p class="section-label">Mean-field model</p>
         <h2>Vortex shedding behind a cylinder</h2>
         <p class="summary">The Navier–Stokes simulation lives in hundreds of thousands of grid points. POD plus a shift mode reduces it to three coordinates. Those coordinates obey a quadratic mean-field model. If the training trajectories never leave the slow manifold z = x² + y², the same motion looks like a cubic Hopf oscillator in x and y, and the shift mode disappears.</p>
         <form>
@@ -644,26 +626,23 @@ export const examples = [
         trueLine("y'", [[w, "x"], [mu, "y"], [A, "yz"]]),
         trueLine("z'", [[lam, "x²"], [lam, "y²"], [-lam, "z"]]),
       ].join("\n");
-      const radius = result.p.A < 0 && result.p.mu > 0 ? Math.sqrt(-result.p.mu / result.p.A) : 0;
       root.querySelector("#reading").textContent = result.onCycle
-        ? `Only the limit cycle was used, so z was not a free coordinate. The fit is a model in x and y. On z = x² + y² the quadratic coupling A x z is the same signal as A x (x² + y²), a cubic Hopf term. Manifold residual during this window is ${result.manifold.toExponential(2)}. The paper's failure mode is this one: without the transient, the shift mode is invisible.`
-        : `Trajectories start off z = x² + y² and fall onto it at rate λ = ${result.p.lam.toFixed(1)}. The identified model should keep the quadratic products x z and y z, and the z equation should pull toward the parabola. ` +
-          (radius
-            ? `With μ > 0 and A < 0 the shedding amplitude settles near r = ${radius.toFixed(2)}.`
-            : `With this sign of μ and A there is no stable shedding cycle: the origin is attracting, or the amplitude runs away.`);
+        ? "Only the limit cycle was used, so z is not a free coordinate. On the manifold z = x² + y² the quadratic mean-field coupling looks like a cubic Hopf term in x and y, and the shift mode disappears. Include the transient to recover the full three-state model."
+        : "Trajectories start off the slow manifold and fall onto z = x² + y². The identified model should keep the quadratic products x z and y z, with the z equation pulling toward that parabola — the mean-field description of shedding.";
     },
   },
   {
     id: "logistic",
-    section: "4.4.1",
+    group: "maps",
+    kind: "Discrete map",
     title: "Logistic map",
     subtitle: "One sparse map, ten values of μ, the whole cascade",
     markup() {
       return `
       <section>
-        <p class="section-label">Example 4.4.1 · Eq. (26)</p>
+        <p class="section-label">Parameterized map</p>
         <h2>Logistic map</h2>
-        <p class="summary">The update is x ↦ μ x (1 − x), plus Gaussian forcing of magnitude 0.025 in the paper. Training uses the ten parameter values marked in red on the diagram: 2.5, 2.75, 3, 3.25, 3.5, 3.75, 3.8, 3.85, 3.9, 3.95. The fit is not a separate model at each μ. μ is a coordinate, with μ ↦ μ, and the library has to pick μ x and −μ x².</p>
+        <p class="summary">The update is x ↦ μ x (1 − x), plus light Gaussian forcing. Training uses several parameter values marked on the diagram. The fit is not a separate model at each μ: μ is a coordinate, with μ ↦ μ, and the library has to pick μ x and −μ x².</p>
         <form>
           ${slider("noise", "Forcing magnitude", 0, 0.08, 0.005, 0.025)}
           ${slider("threshold", "Threshold λ", 0.01, 0.5, 0.01, 0.2)}
@@ -765,25 +744,23 @@ export const examples = [
         trueLine("μ₊", [[1, "μ"]]),
       ].join("\n");
       root.querySelector("#reading").textContent =
-        `Forcing magnitude is ${result.noise.toFixed(3)} (the paper uses 0.025). ` +
-        `The coefficient of μ x is ${result.coefMuX.toFixed(3)} and of μ x² is ${result.coefMuX2.toFixed(3)}. ` +
-        `The map is μ x − μ x², so those should be near +1 and −1. Table 6 reports 0.9993 and −0.9989. ` +
-        `Across only ten values of μ, the column x is nearly a multiple of μ x, so a threshold near 0.05 lets that collinear leftover stay. λ = 0.2 removes it and the refit lands on Table 6. ` +
-        `The middle diagram is that map with the forcing turned off. ` +
-        `If λ climbs far enough to delete μ x², the period-doubling cascade collapses.`;
+        "Identify one sparse map that holds across several values of μ, treating μ as a state with μ ↦ μ. " +
+        "The library should keep μ x and −μ x² so the bifurcation diagram still shows the cascade. " +
+        "A low threshold can leave a collinear leftover; a high threshold that deletes μ x² collapses the period-doubling structure.";
     },
   },
   {
     id: "hopf",
-    section: "4.4.2",
+    group: "maps",
+    kind: "Bifurcation",
     title: "Hopf normal form",
     subtitle: "Several values of μ, one parameterized equation",
     markup() {
       return `
       <section>
-        <p class="section-label">Example 4.4.2 · Eq. (27) and Table 7</p>
+        <p class="section-label">Parameterized ODE</p>
         <h2>Hopf normal form</h2>
-        <p class="summary">For μ &lt; 0 the origin is attracting. For μ &gt; 0 a stable cycle appears, with radius √(μ / A). Training follows the paper's picture: trajectories that start outside the cycle, and trajectories that start inside it, at μ = −0.2, 0, 0.2, 0.4, 0.6. The signs match Table 7 and pysindy.utils.odes.hopf: ẋ carries −ω y, and ẏ carries +ω x.</p>
+        <p class="summary">For μ &lt; 0 the origin is attracting. For μ &gt; 0 a stable cycle appears, with radius √(μ / A). Training uses trajectories that start outside the cycle and inside it, at several μ values. The normal form has ẋ carrying −ω y and ẏ carrying +ω x, plus cubic saturation.</p>
         <form>
           ${slider("omega", "Frequency ω", 0.2, 3, 0.1, 1)}
           ${slider("A", "Saturation A", 0.2, 2, 0.05, 1)}
@@ -908,19 +885,16 @@ export const examples = [
         trueLine("y'", [[result.w, "x"], [1, "yμ"], [-result.A, "x²y"], [-result.A, "y³"]]),
         trueLine("μ'", []),
       ].join("\n");
-      const cubicMiss = Math.abs(result.coefX + result.A) / result.A;
       root.querySelector("#reading").textContent =
-        `ω = ${result.w.toFixed(1)}, A = ${result.A.toFixed(2)}, state noise ${result.noise.toFixed(3)}. ` +
-        `The cubic coefficient on x³ is ${result.coefX.toFixed(3)}; the normal form wants −A = ${(-result.A).toFixed(3)}. ` +
-        `Relative miss on that cubic term: ${(100 * cubicMiss).toFixed(1)}%. ` +
-        `Table 7 keeps the same terms and misses the cubic coefficients by almost 8%, after a total-variation derivative. ` +
-        `A short moving average stands in for that derivative here. More noise, or a higher threshold, removes the saturation and leaves a linear spiral. ` +
-        `Teal is √(μ / A). Clay is the radius actually reached by the outer training trajectory.`;
+        "Fit one parameterized equation across several μ values from trajectories that start inside and outside the cycle. " +
+        "Sparse regression should keep the rotation terms and the cubic saturation that sets the radius. " +
+        "More noise or a higher threshold can drop the saturation and leave a linear spiral. Teal is √(μ / A); clay is the outer training radius.";
     },
   },
   {
     id: "pendulum",
-    section: "Fourier",
+    group: "libs",
+    kind: "Fourier library",
     title: "Pendulum",
     subtitle: "A sine in the library, or a polynomial imitating it",
     markup() {
@@ -1033,22 +1007,15 @@ export const examples = [
         trueLine("θ'", [[1, "ω"]]),
         trueLine("ω'", [[-result.grav, "sin θ"]]),
       ].join("\n");
-      const sine = lookup(result.fit.coef, result.fit.names, 1, "sin θ");
-      const keptSine = Math.abs(sine) >= 5e-3;
-      const library = result.fourier
-        ? `linear terms plus sines and cosines through frequency ${result.freq}`
-        : `polynomials through degree ${result.degree}`;
-      reading.textContent =
-        `Library: ${library}. The fit kept ${result.fit.terms} terms. ` +
-        (keptSine
-          ? `ω′ kept a sine of θ, coefficient ${sine.toFixed(3)} against −g/L = ${(-result.grav).toFixed(3)}. `
-          : `ω′ did not keep a sine of θ. `) +
-        `A polynomial library can only imitate sin θ.`;
+      reading.textContent = result.fourier
+        ? "With sines and cosines in the library, sparse regression should keep a sine of θ in the torque equation and replay the swing. Switch to polynomials to see how a monomial library can only approximate that restoring force."
+        : "A polynomial library has no sine column, so it can only approximate the pendulum’s restoring force. Switch on the Fourier library to recover a sparse sine term instead.";
     },
   },
   {
     id: "saturate",
-    section: "Custom",
+    group: "libs",
+    kind: "Custom library",
     title: "Saturating decay",
     subtitle: "The rational column, or polynomials filling in",
     markup() {
@@ -1194,12 +1161,9 @@ export const examples = [
       });
       eq.textContent = formatEquations(result.fit.coef, result.fit.names, ["x'"]).join("\n");
       truth.textContent = trueLine("x'", [[-result.V, "x/(K+x)"]]);
-      const rational = lookup(result.fit.coef, result.fit.names, 0, "x/(K+x)");
-      const shape = `The custom column is the proposed shape, including this K = ${result.K.toFixed(2)}, which is what PySINDy CustomLibrary means.`;
-      const kept = `${result.fit.terms} term${result.fit.terms === 1 ? "" : "s"}`;
       reading.textContent = result.custom
-        ? `Library: constant, line, and x/(K+x). The fit kept ${kept}. The coefficient on x/(K+x) is ${rational.toFixed(3)}, and −V is ${(-result.V).toFixed(3)}. ${shape}`
-        : `Library: polynomials through degree ${result.degree}. The fit kept ${kept}. ${shape}`;
+        ? "The custom library offers a constant, a line, and the saturating shape x/(K+x) with K from the slider. Sparse regression should keep that rational column and replay the decay."
+        : "Polynomials have to piece the saturation together without a rational column. Switch on the custom library to propose the true shape and recover a sparse one-term model.";
     },
   },
 ];

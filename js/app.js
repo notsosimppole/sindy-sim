@@ -1,18 +1,108 @@
-import { examples } from "./examples.js?v=14";
+import { examples as sindyExamples } from "./examples.js?v=15";
+import { sindycExamples } from "./sindyc.js?v=3";
 
+const pages = {
+  sindy: {
+    key: "sindy",
+    label: "SINDy",
+    href: "index.html",
+    order: "1",
+    blurb: "Discover sparse ODEs from trajectories",
+    examples: sindyExamples,
+    navLabel: "SINDy examples",
+  },
+  sindyc: {
+    key: "sindyc",
+    label: "SINDYc",
+    href: "sindyc.html",
+    order: "2",
+    blurb: "Same sparse ID with measured control inputs",
+    examples: sindycExamples,
+    navLabel: "SINDYc examples",
+  },
+};
+
+const pageKey = document.body.dataset.playground;
+const page = pages[pageKey];
+if (!page) {
+  throw new Error(`Unknown playground page: ${pageKey}`);
+}
+
+const switcher = document.querySelector("#evolution");
 const nav = document.querySelector("#nav");
 const main = document.querySelector("#main");
 let index = 0;
 let last = null;
 let frame = 0;
 
-nav.innerHTML = examples
-  .map(
-    (example, i) =>
-      `<button type="button" data-index="${i}" aria-selected="${i === 0}">
-        <span>${example.section}</span>${example.title}
+switcher.innerHTML = `
+  <p class="evolution-label">SINDy evolutions</p>
+  <div class="evolution-choices" role="navigation" aria-label="SINDy evolutions">
+    ${Object.values(pages)
+      .map(
+        (item) => `
+      <a class="evolution-choice" href="${item.href}" aria-current="${item.key === pageKey ? "page" : "false"}">
+        <span class="evolution-order">${item.order}</span>
+        <span class="evolution-copy">
+          <strong>${item.label}</strong>
+          <span>${item.blurb}</span>
+        </span>
+      </a>`,
+      )
+      .join("")}
+  </div>
+`;
+
+function paperGroups(examples) {
+  const groups = [];
+  examples.forEach((example, index) => {
+    const key = example.group || example.id;
+    const last = groups[groups.length - 1];
+    if (last && last.key === key) last.items.push({ example, index });
+    else groups.push({ key, items: [{ example, index }] });
+  });
+  return groups;
+}
+
+/** Paper pairs stay together; consecutive singles pack into rows of ≤3; a lone leftover is full-width. */
+function layoutNav(examples) {
+  const papers = paperGroups(examples);
+  const rows = [];
+  let i = 0;
+  while (i < papers.length) {
+    const paper = papers[i];
+    if (paper.items.length >= 2) {
+      for (let j = 0; j < paper.items.length; j += 3) {
+        rows.push(paper.items.slice(j, j + 3));
+      }
+      i += 1;
+      continue;
+    }
+    const pack = [];
+    while (i < papers.length && papers[i].items.length === 1) {
+      pack.push(papers[i].items[0]);
+      i += 1;
+    }
+    for (let j = 0; j < pack.length; j += 3) {
+      rows.push(pack.slice(j, j + 3));
+    }
+  }
+  return rows;
+}
+
+nav.setAttribute("aria-label", page.navLabel);
+nav.innerHTML = layoutNav(page.examples)
+  .map((group) => {
+    const count = Math.min(group.length, 3);
+    return `<div class="nav-group" data-count="${count}">${group
+      .map(
+        ({ example, index }) =>
+          `<button type="button" data-index="${index}" aria-selected="${index === 0}">
+        <span>${example.kind}</span>${example.title}
       </button>`,
-  )
+      )
+      .join("")}</div>`;
+  })
   .join("");
 
 nav.addEventListener("click", (event) => {
@@ -75,13 +165,14 @@ function armBaseline(form) {
 }
 
 function show(next) {
-  index = next;
+  const list = page.examples;
+  index = Math.max(0, Math.min(next, list.length - 1));
   last = null;
   cancelAnimationFrame(frame);
   nav.querySelectorAll("button").forEach((button, i) => {
-    button.setAttribute("aria-selected", String(i === next));
+    button.setAttribute("aria-selected", String(i === index));
   });
-  main.innerHTML = examples[next].markup();
+  main.innerHTML = list[index].markup();
   const form = main.querySelector("form");
   form.addEventListener("submit", (event) => event.preventDefault());
   armBaseline(form);
@@ -91,8 +182,8 @@ function show(next) {
       if (output) output.textContent = input.value;
     });
     const values = Object.fromEntries(new FormData(form).entries());
-    last = examples[index].compute(values);
-    examples[index].paint(main, last);
+    last = list[index].compute(values);
+    list[index].paint(main, last);
     armExports(main);
   };
   form.addEventListener("input", () => {
@@ -104,7 +195,7 @@ function show(next) {
 
 window.addEventListener("resize", () => {
   if (!last) return;
-  examples[index].paint(main, last);
+  page.examples[index].paint(main, last);
   armExports(main);
 });
 

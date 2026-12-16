@@ -302,6 +302,26 @@ function paintSeries(canvas, state) {
     const hot = state.hover && state.hover.name === (item.name || item.color);
     strokeSeries(ctx, item, px, py, opts.logY, hot);
   });
+  (opts.vlines || []).forEach((line) => {
+    if (!Number.isFinite(line.x)) return;
+    const x = px(line.x);
+    if (x < box.l || x > w - box.r) return;
+    ctx.strokeStyle = line.color || colors.guide;
+    ctx.lineWidth = 1;
+    ctx.setLineDash(line.dash || [3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(x, box.t);
+    ctx.lineTo(x, h - box.b);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (line.label) {
+      ctx.fillStyle = colors.tick;
+      ctx.font = "11px ui-sans-serif, system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText(line.label, Math.min(x + 4, w - box.r - 48), box.t + 4);
+    }
+  });
   ctx.restore();
   ctx.strokeStyle = colors.axis;
   ctx.lineWidth = 1;
